@@ -205,17 +205,18 @@
   <!-- إعدادات الذكاء الاصطناعي / البروكسي -->
   <div class="card">
     <details>
-      <summary>⚙️ إعدادات الذكاء الاصطناعي (مفتاح API أو رابط البروكسي - اختياري)</summary>
+      <summary>⚙️ إعدادات الذكاء الاصطناعي (مفتاح API أو رابط البروكسي - مدمج تلقائياً)</summary>
       <div style="margin-top: 12px;">
         <label for="aiMode">طريقة الاتصال بالذكاء الاصطناعي:</label>
         <select id="aiMode" style="margin-bottom: 10px;">
+          <option value="proxy" selected>رابط بروكسي مخصص (Proxy URL)</option>
           <option value="gemini">مفتاح Gemini API مباشر</option>
-          <option value="proxy">رابط بروكسي مخصص (Proxy URL)</option>
         </select>
 
-        <label for="aiKey">أدخل مفتاح Gemini API أو رابط البروكسي:</label>
-        <input type="password" id="aiKey" placeholder="AIza... أو https://your-proxy.vercel.app/api/analyze" />
+        <label for="aiKey">رابط البروكسي الافتراضي أو مفتاح Gemini API:</label>
+        <input type="text" id="aiKey" value="https://proxyomar.vercel.app/" placeholder="https://proxyomar.vercel.app/ أو AIza..." />
         <button class="btn btn-outline" type="button" style="margin-top: 8px; width:100%;" onclick="saveAIConfig()">💾 حفظ الإعدادات في الهاتف</button>
+        <button class="btn btn-clear" type="button" style="margin-top: 6px; width:100%;" onclick="resetAIConfig()">↩️ استعادة الرابط الافتراضي</button>
         <div id="aiConfigMsg" class="status-msg"></div>
       </div>
     </details>
@@ -356,6 +357,9 @@
 </div>
 
 <script>
+  const DEFAULT_AI_MODE = "proxy";
+  const DEFAULT_PROXY_URL = "https://proxyomar.vercel.app/";
+
   let hasImage = false;
   let imageBase64 = null;
   let imageMime = "image/jpeg";
@@ -364,22 +368,33 @@
   let visualSilverPct = 0;
   let lastReportText = "";
 
-  // تحميل إعدادات AI المحفوظة
+  // تحميل إعدادات AI المحفوظة أو استخدام البروكسي المدمج
   window.addEventListener("load", () => {
-    const savedMode = localStorage.getItem("stone_ai_mode");
-    const savedKey = localStorage.getItem("stone_ai_key");
-    if (savedMode) document.getElementById("aiMode").value = savedMode;
-    if (savedKey) document.getElementById("aiKey").value = savedKey;
+    const savedMode = localStorage.getItem("stone_ai_mode") || DEFAULT_AI_MODE;
+    const savedKey = localStorage.getItem("stone_ai_key") || DEFAULT_PROXY_URL;
+    document.getElementById("aiMode").value = savedMode;
+    document.getElementById("aiKey").value = savedKey;
   });
 
   function saveAIConfig() {
     const mode = document.getElementById("aiMode").value;
-    const key = document.getElementById("aiKey").value.trim();
+    const key = document.getElementById("aiKey").value.trim() || DEFAULT_PROXY_URL;
     localStorage.setItem("stone_ai_mode", mode);
     localStorage.setItem("stone_ai_key", key);
+    document.getElementById("aiKey").value = key;
     const msg = document.getElementById("aiConfigMsg");
     msg.className = "status-msg status-ok";
-    msg.textContent = key ? "تم حفظ إعدادات الذكاء الاصطناعي بنجاح!" : "تم مسح المفتاح — سيعمل التطبيق بالقاعدة المحلية.";
+    msg.textContent = "تم حفظ إعدادات الذكاء الاصطناعي بنجاح!";
+  }
+
+  function resetAIConfig() {
+    localStorage.removeItem("stone_ai_mode");
+    localStorage.removeItem("stone_ai_key");
+    document.getElementById("aiMode").value = DEFAULT_AI_MODE;
+    document.getElementById("aiKey").value = DEFAULT_PROXY_URL;
+    const msg = document.getElementById("aiConfigMsg");
+    msg.className = "status-msg status-info";
+    msg.textContent = "تمت استعادة رابط البروكسي الافتراضي: " + DEFAULT_PROXY_URL;
   }
 
   // التعامل مع اختيار الصورة من الكاميرا أو المعرض
@@ -435,11 +450,9 @@
       rSum += r; gSum += g; bSum += b;
       total++;
 
-      // مؤشر بريق ذهبي (أحمر وأخضر عاليان مع أزرق منخفض ولمعان واضح)
       if (r > 165 && g > 130 && g < 235 && b < 115 && (r - b) > 65 && Math.abs(r - g) < 85) {
         goldCount++;
       }
-      // مؤشر بريق فضي / معدني (ألوان متقاربة وسطوع متوسط إلى عالٍ)
       const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
       const avgC = (r + g + b) / 3;
       if (avgC > 135 && avgC < 235 && (maxC - minC) < 18) {
@@ -460,7 +473,6 @@
     else if (r > g + 18 && b > g + 18) detectedColor = "purple";
     else detectedColor = "red";
 
-    // حساب نسبة بصرية منطقية (مع حد أقصى لأن الصورة لا تؤكد نقاوة 100%)
     visualGoldPct = Math.min(95, Math.round((goldCount / total) * 180));
     visualSilverPct = Math.min(95, Math.round((silverCount / total) * 140));
 
@@ -579,7 +591,7 @@
     }
   ];
 
-  // تشغيل التحليل (مع التحقق الصارم من وجود صورة أو وصف!)
+  // تشغيل التحليل (مع التحقق الصارم من وجود صورة أو وصف)
   async function runAnalysis() {
     const color = document.getElementById("colorSel").value;
     const clarity = document.getElementById("claritySel").value;
@@ -589,7 +601,6 @@
 
     const valMsg = document.getElementById("validationMsg");
 
-    // التحقق الإلزامي: لا تعطي نتيجة عشوائية إذا لم يُدخل المستخدم شيئاً!
     if (!hasImage && !color && !clarity && !hardness && !weight && !notes) {
       valMsg.className = "status-msg status-error";
       valMsg.textContent = "⚠️ يرجى التقاط صورة أو اختيار صورة من الهاتف، أو تحديد وصف واحد على الأقل للحجر قبل التحليل!";
@@ -601,15 +612,14 @@
     document.getElementById("resultCard").style.display = "block";
     updateMetalMeters(hasImage, weight);
 
-    const aiMode = document.getElementById("aiMode").value;
-    const aiKey = document.getElementById("aiKey").value.trim();
+    const aiMode = document.getElementById("aiMode").value || DEFAULT_AI_MODE;
+    const aiKey = (document.getElementById("aiKey").value || DEFAULT_PROXY_URL).trim();
 
-    // إذا توفر مفتاح AI أو رابط بروكسي، نستخدم الذكاء الاصطناعي الحقيقي أولاً
     if (aiKey) {
       document.getElementById("localOutput").style.display = "none";
       const aiOut = document.getElementById("aiOutput");
       aiOut.style.display = "block";
-      aiOut.textContent = "⏳ جاري تحليل الحجر بالذكاء الاصطناعي...";
+      aiOut.textContent = "⏳ جاري تحليل الحجر عبر البروكسي / الذكاء الاصطناعي...";
       document.getElementById("stoneName").textContent = "تحليل الذكاء الاصطناعي (AI)";
       document.getElementById("stoneRank").textContent = "فحص متقدم";
 
@@ -638,7 +648,6 @@
           const data = await resp.json();
           aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "لم يتم استلام رد نصي من الذكاء الاصطناعي.";
         } else {
-          // رابط بروكسي مخصص
           const resp = await fetch(aiKey, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -646,7 +655,7 @@
           });
           if (!resp.ok) throw new Error("خطأ في رابط البروكسي: " + resp.status);
           const data = await resp.json();
-          aiText = data.result || data.text || data.reply || JSON.stringify(data);
+          aiText = data.result || data.text || data.reply || data.output || JSON.stringify(data);
         }
 
         aiOut.textContent = aiText;
@@ -654,7 +663,7 @@
         document.getElementById("resultCard").scrollIntoView({ behavior: "smooth" });
         return;
       } catch (err) {
-        aiOut.textContent = "⚠️ تعذر الاتصال بالذكاء الاصطناعي (" + err.message + "). تم التبديل تلقائياً إلى الفحص المحلي:";
+        aiOut.textContent = `⚠️ تعذر الاتصال بالبروكسي (${aiKey} — ${err.message}). غالباً السبب CORS أو أن المسار يحتاج /api/analyze. تم التبديل تلقائياً إلى الفحص المحلي:`;
         document.getElementById("localOutput").style.display = "block";
       }
     } else {
@@ -662,7 +671,6 @@
       document.getElementById("localOutput").style.display = "block";
     }
 
-    // الفحص المحلي (إذا لم يوجد مفتاح AI أو فشل الاتصال)
     const targetColor = color || detectedColor;
     let bestMatch = stonesDB[0];
     let bestScore = -1;
