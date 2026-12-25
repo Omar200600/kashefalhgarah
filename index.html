@@ -1,1 +1,726 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>خبير الأحجار الذكي AI | كشف الأحجار والمعادن النفيسة</title>
+  <style>
+    :root {
+      --gold: #d4af37;
+      --gold-light: #f6e29c;
+      --emerald: #0f766e;
+      --emerald-light: #14b8a6;
+      --silver: #64748b;
+      --cream: #fffdf5;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #475569;
+      --border: #e2d9be;
+      --danger: #b91c1c;
+    }
 
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      background: linear-gradient(135deg, #fffdf5 0%, #eefbf9 50%, #fdf6e3 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    .container { max-width: 820px; margin: 0 auto; }
+
+    header {
+      text-align: center;
+      padding: 20px 16px;
+      background: linear-gradient(135deg, var(--emerald), #0d9488);
+      color: #fff;
+      border-radius: 18px;
+      border: 2px solid var(--gold);
+      box-shadow: 0 8px 20px rgba(15, 118, 110, 0.18);
+      margin-bottom: 18px;
+    }
+
+    header h1 { margin: 0 0 6px; font-size: 1.5rem; color: var(--gold-light); }
+    header p { margin: 0; font-size: 0.92rem; opacity: 0.95; }
+
+    .card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.08);
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.12rem;
+      color: var(--emerald);
+      border-bottom: 2px solid var(--gold-light);
+      padding-bottom: 8px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 5px; }
+
+    select, input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: #fffdf9;
+    }
+
+    select:focus, input:focus { outline: none; border-color: var(--emerald); }
+
+    .upload-btns {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, var(--emerald), var(--emerald-light)); color: #fff; width: 100%; margin-top: 14px; font-size: 1.05rem; padding: 13px; }
+    .btn-gold { background: linear-gradient(135deg, var(--gold), #e5c158); color: #1e293b; flex: 1; min-width: 160px; }
+    .btn-outline { background: #f0fdfa; border: 1.5px solid var(--emerald); color: var(--emerald); flex: 1; min-width: 160px; }
+    .btn-clear { background: #fef2f2; border: 1.5px solid #fca5a5; color: var(--danger); }
+
+    .preview-area { margin-top: 10px; text-align: center; }
+
+    #previewImg {
+      max-width: 100%;
+      max-height: 240px;
+      border-radius: 12px;
+      border: 2px solid var(--gold);
+      display: none;
+      margin: 0 auto 8px;
+    }
+
+    .status-msg {
+      font-size: 0.9rem;
+      padding: 9px 12px;
+      border-radius: 10px;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .status-info { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; display: block; }
+    .status-error { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; display: block; }
+    .status-ok { background: #f0fdf4; color: #166534; border: 1px solid #86efac; display: block; }
+
+    .metals-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .metal-meter {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .metal-meter.gold-box { border-color: var(--gold); background: #fffbeb; }
+    .metal-meter.silver-box { border-color: #94a3b8; background: #f1f5f9; }
+    .metal-val { font-size: 1.4rem; font-weight: bold; margin: 4px 0; }
+
+    .bar-bg { background: #e2e8f0; height: 10px; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .bar-gold { height: 100%; background: linear-gradient(90deg, #eab308, #ca8a04); width: 0%; transition: width 0.5s; }
+    .bar-silver { height: 100%; background: linear-gradient(90deg, #94a3b8, #475569); width: 0%; transition: width 0.5s; }
+
+    .sensor-box { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .sensor-badge {
+      flex: 1; min-width: 130px; background: #f0fdfa;
+      border: 1px solid #99f6e4; border-radius: 10px; padding: 10px; text-align: center; font-size: 0.85rem;
+    }
+    .sensor-badge strong { display: block; color: var(--emerald); font-size: 0.98rem; margin-top: 3px; }
+
+    .result-card { display: none; border: 2px solid var(--gold); background: linear-gradient(180deg, #ffffff 0%, #fffdf2 100%); }
+    .stone-title { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .stone-title h3 { margin: 0; font-size: 1.3rem; color: var(--emerald); }
+    .rank-badge { background: var(--gold-light); color: #713f12; padding: 5px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: bold; border: 1px solid var(--gold); }
+
+    .info-row {
+      margin: 8px 0; padding: 10px 12px; background: #f8fafc;
+      border-right: 4px solid var(--emerald-light); border-radius: 8px; font-size: 0.94rem; line-height: 1.6;
+    }
+    .info-row b { color: var(--emerald); }
+
+    #aiOutput {
+      white-space: pre-wrap;
+      line-height: 1.75;
+      font-size: 0.96rem;
+      background: #f0fdfa;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1.5px solid #99f6e4;
+      display: none;
+      margin-top: 10px;
+    }
+
+    .note {
+      font-size: 0.82rem; color: var(--text-muted); background: #fef9c3;
+      border: 1px solid #fde047; padding: 10px; border-radius: 10px; margin-top: 12px;
+    }
+
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    details summary { cursor: pointer; font-weight: bold; color: var(--emerald); padding: 4px 0; }
+    footer { text-align: center; font-size: 0.85rem; color: var(--text-muted); padding: 14px 0; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>💎 خبير الأحجار الذكي AI</h1>
+    <p>فحص الأحجار الكريمة وتقدير مؤشرات الذهب والفضة بالصورة والوصف والذكاء الاصطناعي</p>
+  </header>
+
+  <!-- إعدادات الذكاء الاصطناعي / البروكسي -->
+  <div class="card">
+    <details>
+      <summary>⚙️ إعدادات الذكاء الاصطناعي (مفتاح API أو رابط البروكسي - اختياري)</summary>
+      <div style="margin-top: 12px;">
+        <label for="aiMode">طريقة الاتصال بالذكاء الاصطناعي:</label>
+        <select id="aiMode" style="margin-bottom: 10px;">
+          <option value="gemini">مفتاح Gemini API مباشر</option>
+          <option value="proxy">رابط بروكسي مخصص (Proxy URL)</option>
+        </select>
+
+        <label for="aiKey">أدخل مفتاح Gemini API أو رابط البروكسي:</label>
+        <input type="password" id="aiKey" placeholder="AIza... أو https://your-proxy.vercel.app/api/analyze" />
+        <button class="btn btn-outline" type="button" style="margin-top: 8px; width:100%;" onclick="saveAIConfig()">💾 حفظ الإعدادات في الهاتف</button>
+        <div id="aiConfigMsg" class="status-msg"></div>
+      </div>
+    </details>
+  </div>
+
+  <!-- 1. قسم الصورة (كاميرا أو معرض الهاتف) -->
+  <div class="card">
+    <h2>1) إضافة صورة الحجر (كاميرا أو من المعرض)</h2>
+    <div class="upload-btns">
+      <button class="btn btn-gold" type="button" onclick="document.getElementById('cameraInput').click()">📷 التقاط صورة بالكاميرا</button>
+      <button class="btn btn-outline" type="button" onclick="document.getElementById('galleryInput').click()">🖼️ اختيار صورة من الهاتف</button>
+      <button class="btn btn-clear" type="button" id="clearImgBtn" style="display:none;" onclick="clearImage()">🗑️ حذف</button>
+    </div>
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" />
+    <input type="file" id="galleryInput" accept="image/*" style="display:none;" />
+
+    <div class="preview-area">
+      <img id="previewImg" alt="معاينة الحجر" />
+      <canvas id="analyzeCanvas" style="display:none;"></canvas>
+      <div id="colorResult" class="status-msg"></div>
+    </div>
+  </div>
+
+  <!-- 2. قسم الحساسات -->
+  <div class="card">
+    <h2>2) حساسات الهاتف (اختياري)</h2>
+    <button class="btn btn-outline" type="button" onclick="startSensors()">📡 تفعيل حساسات الإضاءة والثبات والمغناطيسية</button>
+    <div class="sensor-box">
+      <div class="sensor-badge">شدة الإضاءة <strong id="luxVal">غير مفعل</strong></div>
+      <div class="sensor-badge">ثبات الهاتف <strong id="motionVal">غير مفعل</strong></div>
+      <div class="sensor-badge">المغناطيسية <strong id="magVal">غير مدعوم</strong></div>
+    </div>
+  </div>
+
+  <!-- 3. قسم الوصف اليدوي -->
+  <div class="card">
+    <h2>3) أوصاف الحجر (اختياري مع الصورة، أو أساسي بدونها)</h2>
+    <div class="grid">
+      <div>
+        <label for="colorSel">اللون السائد</label>
+        <select id="colorSel">
+          <option value="">-- لم يتم الاختيار --</option>
+          <option value="red">أحمر / كبدي / برتقالي</option>
+          <option value="green">أخضر / زمردي</option>
+          <option value="blue">أزرق / فيروزي</option>
+          <option value="yellow">أصفر / عسلي / ذهبي</option>
+          <option value="purple">بنفسجي / أرجواني</option>
+          <option value="white">أبيض / شفاف / فضي</option>
+          <option value="black">أسود / داكن / معدني</option>
+        </select>
+      </div>
+      <div>
+        <label for="claritySel">الشفافية</label>
+        <select id="claritySel">
+          <option value="">-- لم يتم الاختيار --</option>
+          <option value="transparent">شفاف (يمر الضوء)</option>
+          <option value="translucent">شبه شفاف (يضيء من الخلف)</option>
+          <option value="opaque">معتم (لا يمر الضوء)</option>
+        </select>
+      </div>
+      <div>
+        <label for="hardnessSel">الصلابة (اختبار الخدش)</label>
+        <select id="hardnessSel">
+          <option value="">-- لم يتم الاختيار --</option>
+          <option value="high">عالية جداً (يخدش الزجاج)</option>
+          <option value="medium">متوسطة (لا يُخدش بالظفر)</option>
+          <option value="low">منخفضة (يُخدش بسهولة)</option>
+        </select>
+      </div>
+      <div>
+        <label for="weightSel">الوزن النسبي (الثقل)</label>
+        <select id="weightSel">
+          <option value="">-- لم يتم الاختيار --</option>
+          <option value="heavy">ثقيل جداً (محتمل معادن ثقيلة)</option>
+          <option value="normal">متوسط / عادي</option>
+          <option value="light">خفيف جداً</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top: 12px;">
+      <label for="extraNotes">وصف إضافي أو ملاحظات (مثلاً: به لمعان ذهبي، خطوط بيضاء، يجذب المغناطيس):</label>
+      <input type="text" id="extraNotes" placeholder="اكتب أي تفاصيل إضافية هنا..." />
+    </div>
+
+    <div id="validationMsg" class="status-msg"></div>
+    <button class="btn btn-primary" type="button" id="analyzeBtn" onclick="runAnalysis()">🔍 تحليل الحجر وكشف مؤشرات الذهب والفضة</button>
+  </div>
+
+  <!-- 4. بطاقة النتيجة -->
+  <div class="card result-card" id="resultCard">
+    <div class="stone-title">
+      <h3 id="stoneName">تقرير الحجر</h3>
+      <span class="rank-badge" id="stoneRank">التصنيف</span>
+    </div>
+
+    <!-- مؤشرات الذهب والفضة -->
+    <div class="metals-box">
+      <div class="metal-meter gold-box">
+        <div>🟡 مؤشر بصري لبريق <b>الذهب</b></div>
+        <div class="metal-val" id="goldPct" style="color:#a16207;">0%</div>
+        <div class="bar-bg"><div class="bar-gold" id="goldBar"></div></div>
+        <small id="goldHint" style="color:#713f12;">لم تُفحص صورة</small>
+      </div>
+      <div class="metal-meter silver-box">
+        <div>⚪ مؤشر بصري لبريق <b>الفضة</b></div>
+        <div class="metal-val" id="silverPct" style="color:#334155;">0%</div>
+        <div class="bar-bg"><div class="bar-silver" id="silverBar"></div></div>
+        <small id="silverHint" style="color:#475569;">لم تُفحص صورة</small>
+      </div>
+    </div>
+
+    <!-- نتيجة الذكاء الاصطناعي إن وجدت -->
+    <div id="aiOutput"></div>
+
+    <!-- نتيجة القاعدة المحلية -->
+    <div id="localOutput">
+      <div class="info-row"><b>الوصف والخصائص:</b> <span id="stoneDesc"></span></div>
+      <div class="info-row"><b>الندرة والقيمة:</b> <span id="stoneRarity"></span></div>
+      <div class="info-row"><b>السعر التقديري:</b> <span id="stonePrice"></span></div>
+      <div class="info-row"><b>أفضل دول وأسواق للبيع:</b> <span id="stoneCountries"></span></div>
+      <div class="info-row"><b>الفئة المستهدفة التي تطلبه:</b> <span id="stoneBuyers"></span></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-gold" type="button" onclick="speakReport()">🔊 قراءة التقرير بالصوت</button>
+      <button class="btn btn-outline" type="button" onclick="copyReport()">📋 نسخ التقرير</button>
+    </div>
+
+    <div class="note">
+      ⚠️ <strong>تنبيه علمي ومهني:</strong> نسبة الذهب والفضة المعروضة هنا هي <b>مؤشر بصري احتمالي</b> يعتمد على تحليل ألوان ولمعان البكسلات في الصورة (وليس قياساً مخبرياً للتركيب الكيميائي). قد يعطي البيريت (الذهب الكاذب) أو الميكا بريقاً مشابهاً للذهب. للتأكد النهائي من نسبة المعادن النفيسة يُستخدم جهاز فحص <b>XRF</b> أو التحليل المخبري.
+    </div>
+  </div>
+
+  <footer>
+    تم التطوير لخدمة مشروع استكشاف الأحجار والمعادن | إشراف: الأستاذ عمر حسان عبره
+  </footer>
+</div>
+
+<script>
+  let hasImage = false;
+  let imageBase64 = null;
+  let imageMime = "image/jpeg";
+  let detectedColor = null;
+  let visualGoldPct = 0;
+  let visualSilverPct = 0;
+  let lastReportText = "";
+
+  // تحميل إعدادات AI المحفوظة
+  window.addEventListener("load", () => {
+    const savedMode = localStorage.getItem("stone_ai_mode");
+    const savedKey = localStorage.getItem("stone_ai_key");
+    if (savedMode) document.getElementById("aiMode").value = savedMode;
+    if (savedKey) document.getElementById("aiKey").value = savedKey;
+  });
+
+  function saveAIConfig() {
+    const mode = document.getElementById("aiMode").value;
+    const key = document.getElementById("aiKey").value.trim();
+    localStorage.setItem("stone_ai_mode", mode);
+    localStorage.setItem("stone_ai_key", key);
+    const msg = document.getElementById("aiConfigMsg");
+    msg.className = "status-msg status-ok";
+    msg.textContent = key ? "تم حفظ إعدادات الذكاء الاصطناعي بنجاح!" : "تم مسح المفتاح — سيعمل التطبيق بالقاعدة المحلية.";
+  }
+
+  // التعامل مع اختيار الصورة من الكاميرا أو المعرض
+  document.getElementById("cameraInput").addEventListener("change", handleImageUpload);
+  document.getElementById("galleryInput").addEventListener("change", handleImageUpload);
+
+  function handleImageUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    imageMime = file.type || "image/jpeg";
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      const dataUrl = evt.target.result;
+      imageBase64 = dataUrl.split(",")[1];
+      const img = document.getElementById("previewImg");
+      img.src = dataUrl;
+      img.style.display = "block";
+      document.getElementById("clearImgBtn").style.display = "inline-flex";
+      hasImage = true;
+      document.getElementById("validationMsg").style.display = "none";
+      img.onload = () => analyzeImagePixels(img);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearImage() {
+    hasImage = false;
+    imageBase64 = null;
+    detectedColor = null;
+    visualGoldPct = 0;
+    visualSilverPct = 0;
+    document.getElementById("previewImg").style.display = "none";
+    document.getElementById("clearImgBtn").style.display = "none";
+    document.getElementById("colorResult").style.display = "none";
+    document.getElementById("cameraInput").value = "";
+    document.getElementById("galleryInput").value = "";
+  }
+
+  // تحليل بكسلات الصورة لاستخراج اللون السائد + مؤشرات بريق الذهب والفضة
+  function analyzeImagePixels(img) {
+    const canvas = document.getElementById("analyzeCanvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = 100;
+    canvas.height = 100;
+    ctx.drawImage(img, 0, 0, 100, 100);
+    const data = ctx.getImageData(20, 20, 60, 60).data;
+
+    let rSum = 0, gSum = 0, bSum = 0;
+    let goldCount = 0, silverCount = 0, total = 0;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i], g = data[i+1], b = data[i+2];
+      rSum += r; gSum += g; bSum += b;
+      total++;
+
+      // مؤشر بريق ذهبي (أحمر وأخضر عاليان مع أزرق منخفض ولمعان واضح)
+      if (r > 165 && g > 130 && g < 235 && b < 115 && (r - b) > 65 && Math.abs(r - g) < 85) {
+        goldCount++;
+      }
+      // مؤشر بريق فضي / معدني (ألوان متقاربة وسطوع متوسط إلى عالٍ)
+      const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+      const avgC = (r + g + b) / 3;
+      if (avgC > 135 && avgC < 235 && (maxC - minC) < 18) {
+        silverCount++;
+      }
+    }
+
+    const r = rSum / total, g = gSum / total, b = bSum / total;
+    const avg = (r + g + b) / 3;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+
+    if (avg < 55) detectedColor = "black";
+    else if (avg > 210 && (max - min) < 25) detectedColor = "white";
+    else if (r > g + 30 && r > b + 30 && g < 135) detectedColor = "red";
+    else if (r > 145 && g > 125 && b < 115) detectedColor = "yellow";
+    else if (g > r + 12 && g > b + 12) detectedColor = "green";
+    else if (b > r + 18 && b > g + 8) detectedColor = "blue";
+    else if (r > g + 18 && b > g + 18) detectedColor = "purple";
+    else detectedColor = "red";
+
+    // حساب نسبة بصرية منطقية (مع حد أقصى لأن الصورة لا تؤكد نقاوة 100%)
+    visualGoldPct = Math.min(95, Math.round((goldCount / total) * 180));
+    visualSilverPct = Math.min(95, Math.round((silverCount / total) * 140));
+
+    const colorNames = {
+      red: "أحمر / كبدي", green: "أخضر", blue: "أزرق",
+      yellow: "أصفر / ذهبي", purple: "بنفسجي", white: "أبيض / شفاف / فضي", black: "أسود / داكن"
+    };
+    const resDiv = document.getElementById("colorResult");
+    resDiv.className = "status-msg status-info";
+    resDiv.textContent = `تم فحص الصورة بنجاح! اللون السائد: (${colorNames[detectedColor]}) — بريق ذهبي بصري: ${visualGoldPct}% | بريق فضي بصري: ${visualSilverPct}%`;
+  }
+
+  // حساسات الهاتف
+  function startSensors() {
+    if ("AmbientLightSensor" in window) {
+      try {
+        const sensor = new AmbientLightSensor();
+        sensor.onreading = () => { document.getElementById("luxVal").textContent = `${Math.round(sensor.illuminance)} لوكس`; };
+        sensor.start();
+      } catch (e) { document.getElementById("luxVal").textContent = "يحتاج إذن المتصفح"; }
+    } else { document.getElementById("luxVal").textContent = "استخدم ضوء النهار"; }
+
+    if (window.DeviceMotionEvent) {
+      window.addEventListener("devicemotion", (e) => {
+        const acc = e.accelerationIncludingGravity;
+        if (acc && acc.x !== null) {
+          const total = Math.abs(acc.x) + Math.abs(acc.y) + Math.abs(acc.z);
+          document.getElementById("motionVal").textContent = total < 12 ? "ممتاز (ثابت)" : "اهتزاز (ثبت يدك)";
+        }
+      });
+    } else { document.getElementById("motionVal").textContent = "غير مدعوم"; }
+
+    if ("Magnetometer" in window) {
+      try {
+        const mag = new Magnetometer();
+        mag.onreading = () => {
+          const strength = Math.sqrt(mag.x*mag.x + mag.y*mag.y + mag.z*mag.z).toFixed(1);
+          document.getElementById("magVal").textContent = `${strength} µT`;
+        };
+        mag.start();
+      } catch (e) { document.getElementById("magVal").textContent = "يتطلب HTTPS"; }
+    }
+  }
+
+  // قاعدة البيانات المحلية الاحتياطية
+  const stonesDB = [
+    {
+      name: "العقيق اليماني الكبدي / الأحمر (Yemeni Agate)",
+      color: ["red"], clarity: ["translucent", "opaque"], hardness: ["high", "medium"], weight: ["normal"],
+      rank: "المرتبة 1 (شبه كريم - نفيس محلياً)",
+      desc: "من أشهر أحجار اليمن، يتميز بلونه الأحمر الداكن أو الكبدي ولمعانه الشمعي الزجاجي وقد تظهر فيه عروق أو مشاهد طبيعية (مصور).",
+      rarity: "عالي الطلب وذو قيمة تراثية وتجارية ممتازة.",
+      price: "15$ إلى 300$+ للحجر الخام/المصقول (وقد يتجاوز 1000$ للأحجار المصورة النادرة).",
+      countries: "السعودية، الإمارات، الكويت، عمان، البحرين، وتركيا.",
+      buyers: "صائغو الفضة والخواتم، هواة جمع الأحجار النادرة، ومتاجر الهدايا والتراث."
+    },
+    {
+      name: "الزمرد / الزبرجد / العقيق الأخضر",
+      color: ["green"], clarity: ["transparent", "translucent"], hardness: ["high", "medium"], weight: ["normal"],
+      rank: "المرتبة 2 (كريم إلى شبه كريم)",
+      desc: "حجر أخضر لامع. الشفاف جداً منه قد يكون زمرداً أو زبرجداً، والمعتم غالباً عقيق أخضر أو يشب.",
+      rarity: "متوسط إلى نادر جداً (خصوصاً الزمرد النقي).",
+      price: "الزبرجد: 30$-150$ للقيراط | الزمرد: 200$-2000$+ للقيراط | العقيق الأخضر: 10$-60$.",
+      countries: "الهند، تايلاند، الإمارات، سويسرا، وأمريكا.",
+      buyers: "مصانع المجوهرات الفاخرة، تجار الأحجار الكريمة، والمستثمرون."
+    },
+    {
+      name: "الفيروز / اللازورد / الياقوت الأزرق",
+      color: ["blue"], clarity: ["opaque", "translucent", "transparent"], hardness: ["medium", "high"], weight: ["normal"],
+      rank: "المرتبة 1-2 (مرغوب جداً)",
+      desc: "الأزرق المعتم المائل للأخضر قد يكون فيروزاً، والداكن بنقاط ذهبية لازورد، والشفاف الصلب ياقوت أزرق.",
+      rarity: "مرتفع للفيروز الصافي، ونادر جداً للياقوت الأزرق.",
+      price: "الفيروز واللازورد: 5$-50$ للقيراط | الياقوت الأزرق: 100$-1500$+ للقيراط.",
+      countries: "دول الخليج، تركيا، الصين، وأوروبا.",
+      buyers: "محلات الفضة والمجوهرات، دور الأزياء والإكسسوارات."
+    },
+    {
+      name: "كوارتز بعروق ذهبية / سترين / كهرمان / عقيق أصفر",
+      color: ["yellow"], clarity: ["transparent", "translucent", "opaque"], hardness: ["high", "medium", "low"], weight: ["heavy", "normal", "light"],
+      rank: "المرتبة 2 إلى 3 (قد يحتوي معادن إذا كان ثقيلاً)",
+      desc: "إذا كان خفيفاً جداً فهو كهرمان. وإذا كان ثقيلاً جداً وبه بريق ذهبي معدني فقد يكون عرق ذهب في الكوارتز أو بيريت (ذهب كاذب).",
+      rarity: "متوفر للعقيق، ونادر جداً إذا كان يحتوي ذهباً طبيعياً.",
+      price: "العقيق الأصفر: 10$-40$ | السترين: 10$-60$ للقيراط | خام الذهب: يُسعّر حسب نسبة الجرام بالطن بعد الفحص المخبري.",
+      countries: "الإمارات (دبي)، سويسرا، تركيا، والصين.",
+      buyers: "مصافي الذهب والتعدين، صناع المسابح والمجوهرات."
+    },
+    {
+      name: "الأميثست / الجمشت (Amethyst)",
+      color: ["purple"], clarity: ["transparent", "translucent"], hardness: ["high"], weight: ["normal"],
+      rank: "المرتبة 3 (شبه كريم)",
+      desc: "نوع فاخر من الكوارتز يتميز بلونه البنفسجي الجذاب.",
+      rarity: "متوسط الندرة.",
+      price: "5$ إلى 40$ للقيراط.",
+      countries: "الولايات المتحدة، أوروبا، الإمارات، واليابان.",
+      buyers: "هواة الديكور الطبيعي وصائغو المجوهرات."
+    },
+    {
+      name: "الكوارتز الصخري / خام محتمل للفضة أو الألماس",
+      color: ["white"], clarity: ["transparent", "translucent", "opaque"], hardness: ["high", "medium"], weight: ["heavy", "normal"],
+      rank: "المرتبة 3 إلى 4 (حسب الوزن والنقاء)",
+      desc: "الحجر الأبيض الشفاف غالباً كوارتز. أما الحجر الأبيض/الرمادي الثقيل بلمعان معدني فقد يحتوي آثار فضة أو رصاص (جالينا).",
+      rarity: "الكوارتز شائع، أما خامات الفضة والألماس فنادرة ومربحة.",
+      price: "الكوارتز الخام: 5$-50$ للكيلو | خام الفضة: يُسعّر بعد فحص XRF.",
+      countries: "الصين، ألمانيا، أمريكا، والهند.",
+      buyers: "مصانع الزجاج والإلكترونيات، ومصافي المعادن."
+    },
+    {
+      name: "الأوبسيديان / الهيماتيت / حجر نيزكي محتمل",
+      color: ["black"], clarity: ["opaque"], hardness: ["high", "medium"], weight: ["heavy", "normal"],
+      rank: "المرتبة 2 إلى 4",
+      desc: "الأسود الزجاجي أوبسيديان، والثقيل الذي يجذب المغناطيس قد يكون هيماتيت أو خام حديد أو نيزكاً نادراً.",
+      rarity: "الأوبسيديان شائع، أما النيازك فنادرة جداً.",
+      price: "الهيماتيت/الأوبسيديان: 5$-30$ للكيلو | النيازك المؤكدة: 50$-1000$+ للغرام.",
+      countries: "أمريكا، أوروبا، الإمارات، واليابان.",
+      buyers: "الجامعات، مراكز الأبحاث، وهواة جمع النيازك."
+    }
+  ];
+
+  // تشغيل التحليل (مع التحقق الصارم من وجود صورة أو وصف!)
+  async function runAnalysis() {
+    const color = document.getElementById("colorSel").value;
+    const clarity = document.getElementById("claritySel").value;
+    const hardness = document.getElementById("hardnessSel").value;
+    const weight = document.getElementById("weightSel").value;
+    const notes = document.getElementById("extraNotes").value.trim();
+
+    const valMsg = document.getElementById("validationMsg");
+
+    // التحقق الإلزامي: لا تعطي نتيجة عشوائية إذا لم يُدخل المستخدم شيئاً!
+    if (!hasImage && !color && !clarity && !hardness && !weight && !notes) {
+      valMsg.className = "status-msg status-error";
+      valMsg.textContent = "⚠️ يرجى التقاط صورة أو اختيار صورة من الهاتف، أو تحديد وصف واحد على الأقل للحجر قبل التحليل!";
+      document.getElementById("resultCard").style.display = "none";
+      return;
+    }
+
+    valMsg.style.display = "none";
+    document.getElementById("resultCard").style.display = "block";
+    updateMetalMeters(hasImage, weight);
+
+    const aiMode = document.getElementById("aiMode").value;
+    const aiKey = document.getElementById("aiKey").value.trim();
+
+    // إذا توفر مفتاح AI أو رابط بروكسي، نستخدم الذكاء الاصطناعي الحقيقي أولاً
+    if (aiKey) {
+      document.getElementById("localOutput").style.display = "none";
+      const aiOut = document.getElementById("aiOutput");
+      aiOut.style.display = "block";
+      aiOut.textContent = "⏳ جاري تحليل الحجر بالذكاء الاصطناعي...";
+      document.getElementById("stoneName").textContent = "تحليل الذكاء الاصطناعي (AI)";
+      document.getElementById("stoneRank").textContent = "فحص متقدم";
+
+      try {
+        const promptText = `أنت خبير جيولوجيا وأحجار كريمة ومعادن نفيسة متخصص في اليمن والشرق الأوسط. قم بتحليل هذا الحجر بدقة وأعطني تقريراً منظماً باللغة العربية يشمل:
+1. اسم الحجر ونوعه المحتمل ودرجة ندرته وترتيبه.
+2. احتمال وجود الذهب أو الفضة أو معادن نفيسة فيه (مع التوضيح أن الفحص البصري أولي).
+3. السعر التقديري التقريبي (بالدولار).
+4. أفضل الدول والأسواق لتصديره وبيعه.
+5. الفئة المستهدفة التي تطلبه.
+6. خطوة الفحص المخبري المقترحة للتأكد.
+بيانات المستخدم: اللون=${color || 'غير محدد'}، الشفافية=${clarity || 'غير محدد'}، الصلابة=${hardness || 'غير محدد'}، الوزن=${weight || 'غير محدد'}، ملاحظات=${notes || 'لا توجد'}.`;
+
+        let aiText = "";
+        if (aiMode === "gemini") {
+          const parts = [{ text: promptText }];
+          if (imageBase64) {
+            parts.push({ inline_data: { mime_type: imageMime, data: imageBase64 } });
+          }
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(aiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts }] })
+          });
+          if (!resp.ok) throw new Error("خطأ في مفتاح Gemini أو الاتصال: " + resp.status);
+          const data = await resp.json();
+          aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "لم يتم استلام رد نصي من الذكاء الاصطناعي.";
+        } else {
+          // رابط بروكسي مخصص
+          const resp = await fetch(aiKey, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt: promptText, imageBase64, imageMime })
+          });
+          if (!resp.ok) throw new Error("خطأ في رابط البروكسي: " + resp.status);
+          const data = await resp.json();
+          aiText = data.result || data.text || data.reply || JSON.stringify(data);
+        }
+
+        aiOut.textContent = aiText;
+        lastReportText = aiText;
+        document.getElementById("resultCard").scrollIntoView({ behavior: "smooth" });
+        return;
+      } catch (err) {
+        aiOut.textContent = "⚠️ تعذر الاتصال بالذكاء الاصطناعي (" + err.message + "). تم التبديل تلقائياً إلى الفحص المحلي:";
+        document.getElementById("localOutput").style.display = "block";
+      }
+    } else {
+      document.getElementById("aiOutput").style.display = "none";
+      document.getElementById("localOutput").style.display = "block";
+    }
+
+    // الفحص المحلي (إذا لم يوجد مفتاح AI أو فشل الاتصال)
+    const targetColor = color || detectedColor;
+    let bestMatch = stonesDB[0];
+    let bestScore = -1;
+
+    stonesDB.forEach(stone => {
+      let score = 0;
+      if (targetColor && stone.color.includes(targetColor)) score += 5;
+      if (clarity && stone.clarity.includes(clarity)) score += 2;
+      if (hardness && stone.hardness.includes(hardness)) score += 2;
+      if (weight && stone.weight.includes(weight)) score += 2;
+      if (score > bestScore) { bestScore = score; bestMatch = stone; }
+    });
+
+    document.getElementById("stoneName").textContent = bestMatch.name;
+    document.getElementById("stoneRank").textContent = bestMatch.rank;
+    document.getElementById("stoneDesc").textContent = bestMatch.desc;
+    document.getElementById("stoneRarity").textContent = bestMatch.rarity;
+    document.getElementById("stonePrice").textContent = bestMatch.price;
+    document.getElementById("stoneCountries").textContent = bestMatch.countries;
+    document.getElementById("stoneBuyers").textContent = bestMatch.buyers;
+
+    lastReportText = `تقرير الحجر: ${bestMatch.name}. التصنيف: ${bestMatch.rank}. السعر: ${bestMatch.price}. مؤشر بريق الذهب البصري: ${visualGoldPct}%. مؤشر بريق الفضة البصري: ${visualSilverPct}%. أفضل الدول للبيع: ${bestMatch.countries}.`;
+    document.getElementById("resultCard").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function updateMetalMeters(imgProvided, weight) {
+    let gPct = imgProvided ? visualGoldPct : 0;
+    let sPct = imgProvided ? visualSilverPct : 0;
+    if (weight === "heavy" && imgProvided) {
+      gPct = Math.min(98, gPct + 10);
+      sPct = Math.min(98, sPct + 10);
+    }
+    document.getElementById("goldPct").textContent = imgProvided ? `${gPct}%` : "غير مفحوص";
+    document.getElementById("silverPct").textContent = imgProvided ? `${sPct}%` : "غير مفحوص";
+    document.getElementById("goldBar").style.width = `${gPct}%`;
+    document.getElementById("silverBar").style.width = `${sPct}%`;
+    document.getElementById("goldHint").textContent = imgProvided ? (gPct > 25 ? "يوجد بريق ذهبي ملحوظ يستحق الفحص" : "مؤشر ضعيف في الصورة") : "ارفع صورة للفحص البصري";
+    document.getElementById("silverHint").textContent = imgProvided ? (sPct > 25 ? "يوجد بريق فضي/معدني ملحوظ" : "مؤشر ضعيف في الصورة") : "ارفع صورة للفحص البصري";
+  }
+
+  function speakReport() {
+    if (!lastReportText) return;
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const msg = new SpeechSynthesisUtterance(lastReportText);
+      msg.lang = "ar-SA";
+      msg.rate = 0.95;
+      window.speechSynthesis.speak(msg);
+    } else { alert("متصفحك لا يدعم القراءة الصوتية."); }
+  }
+
+  function copyReport() {
+    if (!lastReportText) return;
+    navigator.clipboard.writeText(lastReportText).then(() => {
+      alert("تم نسخ التقرير بنجاح! يمكنك إرساله عبر واتساب.");
+    });
+  }
+</script>
+
+</body>
+</html>
