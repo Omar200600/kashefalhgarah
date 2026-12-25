@@ -199,7 +199,7 @@
 <div class="container">
   <header>
     <h1>💎 خبير الأحجار الذكي AI</h1>
-    <p>فحص الأحجار الكريمة وتقدير مؤشرات الذهب والفضة بالصورة والوصف والذكاء الاصطناعي</p>
+    <p>فحص الأحجار الكريمة مع عزل الخلفية وتقدير مؤشرات الذهب والفضة والذكاء الاصطناعي</p>
   </header>
 
   <!-- إعدادات الذكاء الاصطناعي / البروكسي -->
@@ -224,7 +224,7 @@
 
   <!-- 1. قسم الصورة (كاميرا أو معرض الهاتف) -->
   <div class="card">
-    <h2>1) إضافة صورة الحجر (كاميرا أو من المعرض)</h2>
+    <h2>1) إضافة صورة الحجر (عزل تلقائي للخلفية)</h2>
     <div class="upload-btns">
       <button class="btn btn-gold" type="button" onclick="document.getElementById('cameraInput').click()">📷 التقاط صورة بالكاميرا</button>
       <button class="btn btn-outline" type="button" onclick="document.getElementById('galleryInput').click()">🖼️ اختيار صورة من الهاتف</button>
@@ -260,7 +260,7 @@
         <select id="colorSel">
           <option value="">-- لم يتم الاختيار --</option>
           <option value="red">أحمر / كبدي / برتقالي</option>
-          <option value="green">أخضر / زمردي</option>
+          <option value="green">أخضر / فيروزي / زمردي</option>
           <option value="blue">أزرق / فيروزي</option>
           <option value="yellow">أصفر / عسلي / ذهبي</option>
           <option value="purple">بنفسجي / أرجواني</option>
@@ -298,7 +298,7 @@
     </div>
 
     <div style="margin-top: 12px;">
-      <label for="extraNotes">وصف إضافي أو ملاحظات (مثلاً: به لمعان ذهبي، خطوط بيضاء، يجذب المغناطيس):</label>
+      <label for="extraNotes">وصف إضافي أو ملاحظات (مثلاً: أحجار فيروزية خضراء، لمعان ذهبي، يجذب المغناطيس):</label>
       <input type="text" id="extraNotes" placeholder="اكتب أي تفاصيل إضافية هنا..." />
     </div>
 
@@ -313,26 +313,23 @@
       <span class="rank-badge" id="stoneRank">التصنيف</span>
     </div>
 
-    <!-- مؤشرات الذهب والفضة -->
     <div class="metals-box">
       <div class="metal-meter gold-box">
-        <div>🟡 مؤشر بصري لبريق <b>الذهب</b></div>
+        <div>🟡 مؤشر بصري لبريق <b>الذهب</b> (بعد عزل الخلفية)</div>
         <div class="metal-val" id="goldPct" style="color:#a16207;">0%</div>
         <div class="bar-bg"><div class="bar-gold" id="goldBar"></div></div>
         <small id="goldHint" style="color:#713f12;">لم تُفحص صورة</small>
       </div>
       <div class="metal-meter silver-box">
-        <div>⚪ مؤشر بصري لبريق <b>الفضة</b></div>
+        <div>⚪ مؤشر بصري لبريق <b>الفضة</b> (بعد عزل الخلفية)</div>
         <div class="metal-val" id="silverPct" style="color:#334155;">0%</div>
         <div class="bar-bg"><div class="bar-silver" id="silverBar"></div></div>
         <small id="silverHint" style="color:#475569;">لم تُفحص صورة</small>
       </div>
     </div>
 
-    <!-- نتيجة الذكاء الاصطناعي إن وجدت -->
     <div id="aiOutput"></div>
 
-    <!-- نتيجة القاعدة المحلية -->
     <div id="localOutput">
       <div class="info-row"><b>الوصف والخصائص:</b> <span id="stoneDesc"></span></div>
       <div class="info-row"><b>الندرة والقيمة:</b> <span id="stoneRarity"></span></div>
@@ -347,7 +344,7 @@
     </div>
 
     <div class="note">
-      ⚠️ <strong>تنبيه علمي ومهني:</strong> نسبة الذهب والفضة المعروضة هنا هي <b>مؤشر بصري احتمالي</b> يعتمد على تحليل ألوان ولمعان البكسلات في الصورة (وليس قياساً مخبرياً للتركيب الكيميائي). قد يعطي البيريت (الذهب الكاذب) أو الميكا بريقاً مشابهاً للذهب. للتأكد النهائي من نسبة المعادن النفيسة يُستخدم جهاز فحص <b>XRF</b> أو التحليل المخبري.
+      ⚠️ <strong>تنبيه علمي ومهني:</strong> يتم استبعاد الخلفية تلقائياً في التحليل البصري، لكن نسبة الذهب والفضة تبقى <b>مؤشراً بصرياً أولياً</b> وليست فحصاً مخبرياً (XRF).
     </div>
   </div>
 
@@ -366,6 +363,7 @@
   let detectedColor = null;
   let visualGoldPct = 0;
   let visualSilverPct = 0;
+  let excludedBgRatio = 0;
   let lastReportText = "";
 
   function isDashboardUrl(url) {
@@ -375,12 +373,10 @@
 
   function sanitizeProxyUrl(url) {
     const trimmed = (url || "").trim();
-    if (!trimmed) return DEFAULT_PROXY_URL;
-    if (isDashboardUrl(trimmed)) return DEFAULT_PROXY_URL;
+    if (!trimmed || isDashboardUrl(trimmed)) return DEFAULT_PROXY_URL;
     return trimmed;
   }
 
-  // تحميل إعدادات AI مع منع رابط لوحة التحكم القديم
   window.addEventListener("load", () => {
     const savedMode = localStorage.getItem("stone_ai_mode") || DEFAULT_AI_MODE;
     const rawSavedKey = localStorage.getItem("stone_ai_key");
@@ -455,6 +451,7 @@
     detectedColor = null;
     visualGoldPct = 0;
     visualSilverPct = 0;
+    excludedBgRatio = 0;
     document.getElementById("previewImg").style.display = "none";
     document.getElementById("clearImgBtn").style.display = "none";
     document.getElementById("colorResult").style.display = "none";
@@ -462,55 +459,102 @@
     document.getElementById("galleryInput").value = "";
   }
 
+  function colorDist(a, b) {
+    return Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+  }
+
+  function isBackgroundPixel(r, g, b, bgColor) {
+    const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+    const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
+    const isNearBg = colorDist({ r, g, b }, bgColor) < 58;
+    const isFlatWhiteOrRedBg = (r > 235 && g > 235 && b > 235) || (r > 205 && g < 65 && b < 65 && sat > 0.65);
+    return isNearBg || isFlatWhiteOrRedBg;
+  }
+
   function analyzeImagePixels(img) {
     const canvas = document.getElementById("analyzeCanvas");
     const ctx = canvas.getContext("2d");
-    canvas.width = 100;
-    canvas.height = 100;
-    ctx.drawImage(img, 0, 0, 100, 100);
-    const data = ctx.getImageData(20, 20, 60, 60).data;
+    const size = 120;
+    canvas.width = size;
+    canvas.height = size;
+    ctx.drawImage(img, 0, 0, size, size);
+    const pixels = ctx.getImageData(0, 0, size, size).data;
+
+    // تقدير لون الخلفية من الحواف الأربعة
+    const borderSamples = [];
+    for (let i = 0; i < size; i += 4) {
+      const topIdx = i * 4;
+      const botIdx = ((size - 1) * size + i) * 4;
+      const leftIdx = (i * size) * 4;
+      const rightIdx = (i * size + (size - 1)) * 4;
+      [topIdx, botIdx, leftIdx, rightIdx].forEach(idx => {
+        borderSamples.push({ r: pixels[idx], g: pixels[idx + 1], b: pixels[idx + 2] });
+      });
+    }
+    const bgColor = borderSamples.reduce(
+      (acc, c) => ({ r: acc.r + c.r, g: acc.g + c.g, b: acc.b + c.b }),
+      { r: 0, g: 0, b: 0 }
+    );
+    bgColor.r /= borderSamples.length;
+    bgColor.g /= borderSamples.length;
+    bgColor.b /= borderSamples.length;
 
     let rSum = 0, gSum = 0, bSum = 0;
-    let goldCount = 0, silverCount = 0, total = 0;
+    let goldCount = 0, silverCount = 0, fgCount = 0, total = 0;
+    const bucketCounts = { red: 0, green: 0, blue: 0, yellow: 0, purple: 0, white: 0, black: 0 };
 
-    for (let i = 0; i < data.length; i += 4) {
-      const r = data[i], g = data[i+1], b = data[i+2];
-      rSum += r; gSum += g; bSum += b;
-      total++;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const idx = (y * size + x) * 4;
+        const r = pixels[idx], g = pixels[idx + 1], b = pixels[idx + 2];
+        total++;
 
-      if (r > 165 && g > 130 && g < 235 && b < 115 && (r - b) > 65 && Math.abs(r - g) < 85) {
-        goldCount++;
-      }
-      const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
-      const avgC = (r + g + b) / 3;
-      if (avgC > 135 && avgC < 235 && (maxC - minC) < 18) {
-        silverCount++;
+        if (isBackgroundPixel(r, g, b, bgColor)) continue;
+
+        fgCount++;
+        rSum += r; gSum += g; bSum += b;
+
+        if (r > 165 && g > 130 && g < 235 && b < 115 && (r - b) > 65 && Math.abs(r - g) < 85) {
+          goldCount++;
+        }
+        const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+        const avgC = (r + g + b) / 3;
+        if (avgC > 135 && avgC < 235 && (maxC - minC) < 18) {
+          silverCount++;
+        }
+
+        // تصنيف اللون حسب التشبع (أولوية للفيروزي/الأخضر والأزرق على الأبيض)
+        if (g > r + 10 && g > b - 10 && g > 90) bucketCounts.green++;
+        else if (b > r + 16 && g > 95) bucketCounts.blue++;
+        else if (r > g + 28 && r > b + 28 && g < 140) bucketCounts.red++;
+        else if (r > 145 && g > 125 && b < 115) bucketCounts.yellow++;
+        else if (r > g + 18 && b > g + 18) bucketCounts.purple++;
+        else if (avgC < 55) bucketCounts.black++;
+        else bucketCounts.white++;
       }
     }
 
-    const r = rSum / total, g = gSum / total, b = bSum / total;
-    const avg = (r + g + b) / 3;
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    excludedBgRatio = total > 0 ? Math.round(((total - fgCount) / total) * 100) : 0;
 
-    if (avg < 55) detectedColor = "black";
-    else if (avg > 210 && (max - min) < 25) detectedColor = "white";
-    else if (r > g + 30 && r > b + 30 && g < 135) detectedColor = "red";
-    else if (r > 145 && g > 125 && b < 115) detectedColor = "yellow";
-    else if (g > r + 12 && g > b + 12) detectedColor = "green";
-    else if (b > r + 18 && b > g + 8) detectedColor = "blue";
-    else if (r > g + 18 && b > g + 18) detectedColor = "purple";
-    else detectedColor = "red";
+    if (fgCount < 25) {
+      detectedColor = "green";
+    } else {
+      const entries = Object.entries(bucketCounts).filter(([k]) => k !== "white");
+      entries.sort((a, b) => b[1] - a[1]);
+      detectedColor = entries[0][1] > fgCount * 0.16 ? entries[0][0] : (bucketCounts.white > fgCount * 0.55 ? "white" : entries[0][0]);
+    }
 
-    visualGoldPct = Math.min(95, Math.round((goldCount / total) * 180));
-    visualSilverPct = Math.min(95, Math.round((silverCount / total) * 140));
+    const base = Math.max(fgCount, 1);
+    visualGoldPct = Math.min(95, Math.round((goldCount / base) * 180));
+    visualSilverPct = Math.min(95, Math.round((silverCount / base) * 140));
 
     const colorNames = {
-      red: "أحمر / كبدي", green: "أخضر", blue: "أزرق",
-      yellow: "أصفر / ذهبي", purple: "بنفسجي", white: "أبيض / شفاف / فضي", black: "أسود / داكن"
+      red: "أحمر / كبدي", green: "أخضر / فيروزي", blue: "أزرق / فيروزي",
+      yellow: "أصفر / ذهبي", purple: "بنفسجي", white: "أبيض / شفاف", black: "أسود / داكن"
     };
     const resDiv = document.getElementById("colorResult");
     resDiv.className = "status-msg status-info";
-    resDiv.textContent = `تم فحص الصورة بنجاح! اللون السائد: (${colorNames[detectedColor]}) — بريق ذهبي بصري: ${visualGoldPct}% | بريق فضي بصري: ${visualSilverPct}%`;
+    resDiv.textContent = `تم عزل الخلفية (${excludedBgRatio}% مستبعدة) — لون الحجر الداخل الصورة: (${colorNames[detectedColor]}) | بريق ذهبي: ${visualGoldPct}% | فضي: ${visualSilverPct}%`;
   }
 
   function startSensors() {
@@ -546,62 +590,52 @@
 
   const stonesDB = [
     {
+      name: "الفيروز / العقيق الأخضر / الزبرجد (عائلة الأحجار الخضراء-الفيروزية)",
+      color: ["green", "blue"], clarity: ["opaque", "translucent", "transparent"], hardness: ["medium", "high"], weight: ["normal"],
+      rank: "المرتبة 1-2 (مرغوب جداً)",
+      desc: "أحجار بدرجات الأخضر والفيروزي؛ المعتم المائل للأزرق قد يكون فيروزاً، والشفاف/البلوري قد يكون زبرجداً أو زمرداً أو عقيقاً أخضر.",
+      rarity: "متوسط إلى مرتفع حسب النقاء واللون.",
+      price: "الفيروز: 5$-50$ للقيراط | العقيق الأخضر: 10$-60$ | الزبرجد/الزمرد: 30$-2000$+ للقيراط.",
+      countries: "السعودية، الإمارات، عمان، تركيا، الهند، والصين.",
+      buyers: "محلات الفضة والمجوهرات، هواة الأحجار الكريمة، ومصممو الحُلي."
+    },
+    {
       name: "العقيق اليماني الكبدي / الأحمر (Yemeni Agate)",
       color: ["red"], clarity: ["translucent", "opaque"], hardness: ["high", "medium"], weight: ["normal"],
       rank: "المرتبة 1 (شبه كريم - نفيس محلياً)",
-      desc: "من أشهر أحجار اليمن، يتميز بلونه الأحمر الداكن أو الكبدي ولمعانه الشمعي الزجاجي وقد تظهر فيه عروق أو مشاهد طبيعية (مصور).",
+      desc: "من أشهر أحجار اليمن، يتميز بلونه الأحمر الداكن أو الكبدي ولمعانه الشمعي الزجاجي.",
       rarity: "عالي الطلب وذو قيمة تراثية وتجارية ممتازة.",
-      price: "15$ إلى 300$+ للحجر الخام/المصقول (وقد يتجاوز 1000$ للأحجار المصورة النادرة).",
+      price: "15$ إلى 300$+ للحجر الخام/المصقول.",
       countries: "السعودية، الإمارات، الكويت، عمان، البحرين، وتركيا.",
-      buyers: "صائغو الفضة والخواتم، هواة جمع الأحجار النادرة، ومتاجر الهدايا والتراث."
-    },
-    {
-      name: "الزمرد / الزبرجد / العقيق الأخضر",
-      color: ["green"], clarity: ["transparent", "translucent"], hardness: ["high", "medium"], weight: ["normal"],
-      rank: "المرتبة 2 (كريم إلى شبه كريم)",
-      desc: "حجر أخضر لامع. الشفاف جداً منه قد يكون زمرداً أو زبرجداً، والمعتم غالباً عقيق أخضر أو يشب.",
-      rarity: "متوسط إلى نادر جداً (خصوصاً الزمرد النقي).",
-      price: "الزبرجد: 30$-150$ للقيراط | الزمرد: 200$-2000$+ للقيراط | العقيق الأخضر: 10$-60$.",
-      countries: "الهند، تايلاند، الإمارات، سويسرا، وأمريكا.",
-      buyers: "مصانع المجوهرات الفاخرة، تجار الأحجار الكريمة، والمستثمرون."
-    },
-    {
-      name: "الفيروز / اللازورد / الياقوت الأزرق",
-      color: ["blue"], clarity: ["opaque", "translucent", "transparent"], hardness: ["medium", "high"], weight: ["normal"],
-      rank: "المرتبة 1-2 (مرغوب جداً)",
-      desc: "الأزرق المعتم المائل للأخضر قد يكون فيروزاً، والداكن بنقاط ذهبية لازورد، والشفاف الصلب ياقوت أزرق.",
-      rarity: "مرتفع للفيروز الصافي، ونادر جداً للياقوت الأزرق.",
-      price: "الفيروز واللازورد: 5$-50$ للقيراط | الياقوت الأزرق: 100$-1500$+ للقيراط.",
-      countries: "دول الخليج، تركيا، الصين، وأوروبا.",
-      buyers: "محلات الفضة والمجوهرات، دور الأزياء والإكسسوارات."
+      buyers: "صائغو الفضة والخواتم، هواة جمع الأحجار النادرة."
     },
     {
       name: "كوارتز بعروق ذهبية / سترين / كهرمان / عقيق أصفر",
       color: ["yellow"], clarity: ["transparent", "translucent", "opaque"], hardness: ["high", "medium", "low"], weight: ["heavy", "normal", "light"],
-      rank: "المرتبة 2 إلى 3 (قد يحتوي معادن إذا كان ثقيلاً)",
-      desc: "إذا كان خفيفاً جداً فهو كهرمان. وإذا كان ثقيلاً جداً وبه بريق ذهبي معدني فقد يكون عرق ذهب في الكوارتز أو بيريت (ذهب كاذب).",
-      rarity: "متوفر للعقيق، ونادر جداً إذا كان يحتوي ذهباً طبيعياً.",
-      price: "العقيق الأصفر: 10$-40$ | السترين: 10$-60$ للقيراط | خام الذهب: يُسعّر حسب نسبة الجرام بالطن بعد الفحص المخبري.",
-      countries: "الإمارات (دبي)، سويسرا، تركيا، والصين.",
-      buyers: "مصافي الذهب والتعدين، صناع المسابح والمجوهرات."
+      rank: "المرتبة 2 إلى 3",
+      desc: "إذا كان خفيفاً فهو كهرمان، وإذا كان ثقيلاً وبه بريق معدني فقد يستحق فحص XRF لمعرفة وجود معادن.",
+      rarity: "متوفر للعقيق، ونادر جداً إذا احتوى ذهباً طبيعياً.",
+      price: "10$-60$ للقيراط أو حسب الفحص المخبري للخامات.",
+      countries: "الإمارات، سويسرا، تركيا، والصين.",
+      buyers: "مصافي المعادن، صناع المسابح والمجوهرات."
     },
     {
       name: "الأميثست / الجمشت (Amethyst)",
       color: ["purple"], clarity: ["transparent", "translucent"], hardness: ["high"], weight: ["normal"],
       rank: "المرتبة 3 (شبه كريم)",
-      desc: "نوع فاخر من الكوارتز يتميز بلونه البنفسجي الجذاب.",
+      desc: "نوع من الكوارتز يتميز بلونه البنفسجي.",
       rarity: "متوسط الندرة.",
       price: "5$ إلى 40$ للقيراط.",
       countries: "الولايات المتحدة، أوروبا، الإمارات، واليابان.",
       buyers: "هواة الديكور الطبيعي وصائغو المجوهرات."
     },
     {
-      name: "الكوارتز الصخري / خام محتمل للفضة أو الألماس",
+      name: "الكوارتز الصخري / خام محتمل للفضة",
       color: ["white"], clarity: ["transparent", "translucent", "opaque"], hardness: ["high", "medium"], weight: ["heavy", "normal"],
-      rank: "المرتبة 3 إلى 4 (حسب الوزن والنقاء)",
-      desc: "الحجر الأبيض الشفاف غالباً كوارتز. أما الحجر الأبيض/الرمادي الثقيل بلمعان معدني فقد يحتوي آثار فضة أو رصاص (جالينا).",
-      rarity: "الكوارتز شائع، أما خامات الفضة والألماس فنادرة ومربحة.",
-      price: "الكوارتز الخام: 5$-50$ للكيلو | خام الفضة: يُسعّر بعد فحص XRF.",
+      rank: "المرتبة 3 إلى 4",
+      desc: "حجر أبيض أو شفاف؛ يُفحص وزنه وصلابته لتفريقه عن الخامات المعدنية.",
+      rarity: "شائع في الكوارتز، ومربح في خامات الفضة المؤكدة.",
+      price: "الكوارتز الخام: 5$-50$ للكيلو.",
       countries: "الصين، ألمانيا، أمريكا، والهند.",
       buyers: "مصانع الزجاج والإلكترونيات، ومصافي المعادن."
     },
@@ -609,9 +643,9 @@
       name: "الأوبسيديان / الهيماتيت / حجر نيزكي محتمل",
       color: ["black"], clarity: ["opaque"], hardness: ["high", "medium"], weight: ["heavy", "normal"],
       rank: "المرتبة 2 إلى 4",
-      desc: "الأسود الزجاجي أوبسيديان، والثقيل الذي يجذب المغناطيس قد يكون هيماتيت أو خام حديد أو نيزكاً نادراً.",
-      rarity: "الأوبسيديان شائع، أما النيازك فنادرة جداً.",
-      price: "الهيماتيت/الأوبسيديان: 5$-30$ للكيلو | النيازك المؤكدة: 50$-1000$+ للغرام.",
+      desc: "حجر داكن أو معدني؛ يُختبر بالمغناطيس والوزن.",
+      rarity: "الأوبسيديان شائع، والنيازك نادرة جداً.",
+      price: "5$-30$ للكيلو للأوبسيديان، وأعلى بكثير للنيازك المؤكدة.",
       countries: "أمريكا، أوروبا، الإمارات، واليابان.",
       buyers: "الجامعات، مراكز الأبحاث، وهواة جمع النيازك."
     }
@@ -619,10 +653,7 @@
 
   async function postProxyWithFallback(baseUrl, payload) {
     const cleanBase = sanitizeProxyUrl(baseUrl).replace(/\/+$/, "");
-    const candidates = [cleanBase + "/"];
-    if (!cleanBase.endsWith("/api/analyze")) {
-      candidates.push(cleanBase + "/api/analyze");
-    }
+    const candidates = [cleanBase + "/api/analyze", cleanBase + "/"];
 
     let lastError = null;
     for (const url of candidates) {
@@ -680,31 +711,22 @@
       document.getElementById("stoneRank").textContent = "فحص متقدم";
 
       try {
-        const promptText = `أنت خبير جيولوجيا وأحجار كريمة ومعادن نفيسة متخصص في اليمن والشرق الأوسط. قم بتحليل هذا الحجر بدقة وأعطني تقريراً منظماً باللغة العربية يشمل:
-1. اسم الحجر ونوعه المحتمل ودرجة ندرته وترتيبه.
-2. احتمال وجود الذهب أو الفضة أو معادن نفيسة فيه (مع التوضيح أن الفحص البصري أولي).
-3. السعر التقديري التقريبي (بالدولار).
-4. أفضل الدول والأسواق لتصديره وبيعه.
-5. الفئة المستهدفة التي تطلبه.
-6. خطوة الفحص المخبري المقترحة للتأكد.
-بيانات المستخدم: اللون=${color || 'غير محدد'}، الشفافية=${clarity || 'غير محدد'}، الصلابة=${hardness || 'غير محدد'}، الوزن=${weight || 'غير محدد'}، ملاحظات=${notes || 'لا توجد'}.`;
+        const promptText = `أنت خبير جيولوجيا وأحجار كريمة. حلّل الحجر الموجود داخل الصورة فقط وتجاهل الخلفية تماماً ولا تذكر لونها أو خامتها. أعطني: النوع والاسم، احتمال الذهب أو الفضة، السعر التقديري، أفضل دول البيع، والفئة المستهدفة. ملاحظات: ${notes || "لا توجد"}، اللون المختار: ${color || "تلقائي"}.`;
 
         let aiText = "";
         if (aiMode === "gemini") {
           const parts = [{ text: promptText }];
-          if (imageBase64) {
-            parts.push({ inline_data: { mime_type: imageMime, data: imageBase64 } });
-          }
+          if (imageBase64) parts.push({ inline_data: { mime_type: imageMime, data: imageBase64 } });
           const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(aiKey)}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ contents: [{ parts }] })
           });
-          if (!resp.ok) throw new Error("خطأ في مفتاح Gemini أو الاتصال: " + resp.status);
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
           const data = await resp.json();
-          aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "لم يتم استلام رد نصي من الذكاء الاصطناعي.";
+          aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "لم يتم استلام رد نصي.";
         } else {
-          const res = await postProxyWithFallback(aiKey, { prompt: promptText, imageBase64, imageMime });
+          const res = await postProxyWithFallback(aiKey, { prompt: promptText, imageBase64, imageMime, ignoreBackground: true });
           aiText = res.text;
         }
 
@@ -713,7 +735,7 @@
         document.getElementById("resultCard").scrollIntoView({ behavior: "smooth" });
         return;
       } catch (err) {
-        aiOut.textContent = `⚠️ تعذر الاتصال بالبروكسي (${err.message}). تم التبديل تلقائياً إلى الفحص المحلي:`;
+        aiOut.textContent = `⚠️ تعذر الاتصال بالبروكسي (${err.message}). غالباً السبب CORS أو إعدادات الوصول على Vercel. تم التبديل تلقائياً إلى الفحص المحلي (مع عزل الخلفية):`;
         document.getElementById("localOutput").style.display = "block";
       }
     } else {
@@ -721,13 +743,18 @@
       document.getElementById("localOutput").style.display = "block";
     }
 
-    const targetColor = color || detectedColor;
+    const notesLower = notes.toLowerCase();
+    let targetColor = color || detectedColor;
+    if (!color && (notesLower.includes("فيروز") || notesLower.includes("اخضر") || notesLower.includes("أخضر"))) {
+      targetColor = "green";
+    }
+
     let bestMatch = stonesDB[0];
     let bestScore = -1;
 
     stonesDB.forEach(stone => {
       let score = 0;
-      if (targetColor && stone.color.includes(targetColor)) score += 5;
+      if (targetColor && stone.color.includes(targetColor)) score += 6;
       if (clarity && stone.clarity.includes(clarity)) score += 2;
       if (hardness && stone.hardness.includes(hardness)) score += 2;
       if (weight && stone.weight.includes(weight)) score += 2;
@@ -742,7 +769,7 @@
     document.getElementById("stoneCountries").textContent = bestMatch.countries;
     document.getElementById("stoneBuyers").textContent = bestMatch.buyers;
 
-    lastReportText = `تقرير الحجر: ${bestMatch.name}. التصنيف: ${bestMatch.rank}. السعر: ${bestMatch.price}. مؤشر بريق الذهب البصري: ${visualGoldPct}%. مؤشر بريق الفضة البصري: ${visualSilverPct}%. أفضل الدول للبيع: ${bestMatch.countries}.`;
+    lastReportText = `تقرير الحجر: ${bestMatch.name}. التصنيف: ${bestMatch.rank}. السعر: ${bestMatch.price}. مؤشر بريق الذهب: ${visualGoldPct}%. مؤشر بريق الفضة: ${visualSilverPct}%.`;
     document.getElementById("resultCard").scrollIntoView({ behavior: "smooth" });
   }
 
@@ -757,8 +784,8 @@
     document.getElementById("silverPct").textContent = imgProvided ? `${sPct}%` : "غير مفحوص";
     document.getElementById("goldBar").style.width = `${gPct}%`;
     document.getElementById("silverBar").style.width = `${sPct}%`;
-    document.getElementById("goldHint").textContent = imgProvided ? (gPct > 25 ? "يوجد بريق ذهبي ملحوظ يستحق الفحص" : "مؤشر ضعيف في الصورة") : "ارفع صورة للفحص البصري";
-    document.getElementById("silverHint").textContent = imgProvided ? (sPct > 25 ? "يوجد بريق فضي/معدني ملحوظ" : "مؤشر ضعيف في الصورة") : "ارفع صورة للفحص البصري";
+    document.getElementById("goldHint").textContent = imgProvided ? (gPct > 25 ? "بريق ذهبي ملحوظ داخل الحجر" : "مؤشر ضعيف بعد عزل الخلفية") : "ارفع صورة للفحص البصري";
+    document.getElementById("silverHint").textContent = imgProvided ? (sPct > 25 ? "بريق فضي/معدني ملحوظ" : "مؤشر ضعيف بعد عزل الخلفية") : "ارفع صورة للفحص البصري";
   }
 
   function speakReport() {
@@ -775,7 +802,7 @@
   function copyReport() {
     if (!lastReportText) return;
     navigator.clipboard.writeText(lastReportText).then(() => {
-      alert("تم نسخ التقرير بنجاح! يمكنك إرساله عبر واتساب.");
+      alert("تم نسخ التقرير بنجاح!");
     });
   }
 </script>
