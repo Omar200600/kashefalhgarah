@@ -205,7 +205,7 @@
   <!-- إعدادات الذكاء الاصطناعي / البروكسي -->
   <div class="card">
     <details>
-      <summary>⚙️ إعدادات الذكاء الاصطناعي (مفتاح API أو رابط البروكسي - مدمج تلقائياً)</summary>
+      <summary>⚙️ إعدادات الذكاء الاصطناعي (البروكسي مدمج تلقائياً)</summary>
       <div style="margin-top: 12px;">
         <label for="aiMode">طريقة الاتصال بالذكاء الاصطناعي:</label>
         <select id="aiMode" style="margin-bottom: 10px;">
@@ -368,23 +368,53 @@
   let visualSilverPct = 0;
   let lastReportText = "";
 
-  // تحميل إعدادات AI المحفوظة أو استخدام البروكسي المدمج
+  function isDashboardUrl(url) {
+    const clean = (url || "").toLowerCase();
+    return clean.includes("vercel.com/") && clean.includes("/deployments");
+  }
+
+  function sanitizeProxyUrl(url) {
+    const trimmed = (url || "").trim();
+    if (!trimmed) return DEFAULT_PROXY_URL;
+    if (isDashboardUrl(trimmed)) return DEFAULT_PROXY_URL;
+    return trimmed;
+  }
+
+  // تحميل إعدادات AI مع منع رابط لوحة التحكم القديم
   window.addEventListener("load", () => {
     const savedMode = localStorage.getItem("stone_ai_mode") || DEFAULT_AI_MODE;
-    const savedKey = localStorage.getItem("stone_ai_key") || DEFAULT_PROXY_URL;
+    const rawSavedKey = localStorage.getItem("stone_ai_key");
+    const blockedOldUrl = rawSavedKey && isDashboardUrl(rawSavedKey);
+    const savedKey = sanitizeProxyUrl(rawSavedKey);
+
+    localStorage.setItem("stone_ai_mode", savedMode);
+    localStorage.setItem("stone_ai_key", savedKey);
+
     document.getElementById("aiMode").value = savedMode;
     document.getElementById("aiKey").value = savedKey;
+
+    if (blockedOldUrl) {
+      const msg = document.getElementById("aiConfigMsg");
+      msg.className = "status-msg status-info";
+      msg.textContent = "تم استبعاد رابط لوحة التحكم القديم تلقائياً وتثبيت: " + DEFAULT_PROXY_URL;
+    }
   });
 
   function saveAIConfig() {
     const mode = document.getElementById("aiMode").value;
-    const key = document.getElementById("aiKey").value.trim() || DEFAULT_PROXY_URL;
+    const rawInput = document.getElementById("aiKey").value.trim();
+    const wasBlocked = mode === "proxy" && isDashboardUrl(rawInput);
+    const finalKey = mode === "proxy" ? sanitizeProxyUrl(rawInput) : (rawInput || DEFAULT_PROXY_URL);
+
     localStorage.setItem("stone_ai_mode", mode);
-    localStorage.setItem("stone_ai_key", key);
-    document.getElementById("aiKey").value = key;
+    localStorage.setItem("stone_ai_key", finalKey);
+    document.getElementById("aiKey").value = finalKey;
+
     const msg = document.getElementById("aiConfigMsg");
-    msg.className = "status-msg status-ok";
-    msg.textContent = "تم حفظ إعدادات الذكاء الاصطناعي بنجاح!";
+    msg.className = wasBlocked ? "status-msg status-info" : "status-msg status-ok";
+    msg.textContent = wasBlocked
+      ? "تم منع رابط لوحة التحكم واستبداله بـ: " + finalKey
+      : "تم حفظ إعدادات الذكاء الاصطناعي بنجاح!";
   }
 
   function resetAIConfig() {
@@ -397,7 +427,6 @@
     msg.textContent = "تمت استعادة رابط البروكسي الافتراضي: " + DEFAULT_PROXY_URL;
   }
 
-  // التعامل مع اختيار الصورة من الكاميرا أو المعرض
   document.getElementById("cameraInput").addEventListener("change", handleImageUpload);
   document.getElementById("galleryInput").addEventListener("change", handleImageUpload);
 
@@ -433,7 +462,6 @@
     document.getElementById("galleryInput").value = "";
   }
 
-  // تحليل بكسلات الصورة لاستخراج اللون السائد + مؤشرات بريق الذهب والفضة
   function analyzeImagePixels(img) {
     const canvas = document.getElementById("analyzeCanvas");
     const ctx = canvas.getContext("2d");
@@ -485,7 +513,6 @@
     resDiv.textContent = `تم فحص الصورة بنجاح! اللون السائد: (${colorNames[detectedColor]}) — بريق ذهبي بصري: ${visualGoldPct}% | بريق فضي بصري: ${visualSilverPct}%`;
   }
 
-  // حساسات الهاتف
   function startSensors() {
     if ("AmbientLightSensor" in window) {
       try {
@@ -517,7 +544,6 @@
     }
   }
 
-  // قاعدة البيانات المحلية الاحتياطية
   const stonesDB = [
     {
       name: "العقيق اليماني الكبدي / الأحمر (Yemeni Agate)",
@@ -591,7 +617,35 @@
     }
   ];
 
-  // تشغيل التحليل (مع التحقق الصارم من وجود صورة أو وصف)
+  async function postProxyWithFallback(baseUrl, payload) {
+    const cleanBase = sanitizeProxyUrl(baseUrl).replace(/\/+$/, "");
+    const candidates = [cleanBase + "/"];
+    if (!cleanBase.endsWith("/api/analyze")) {
+      candidates.push(cleanBase + "/api/analyze");
+    }
+
+    let lastError = null;
+    for (const url of candidates) {
+      try {
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!resp.ok) {
+          lastError = new Error(`${url} -> HTTP ${resp.status}`);
+          continue;
+        }
+        const data = await resp.json();
+        const text = data.result || data.text || data.reply || data.output || JSON.stringify(data);
+        return { url, text };
+      } catch (err) {
+        lastError = new Error(`${url} -> ${err.message}`);
+      }
+    }
+    throw lastError || new Error("Failed to fetch");
+  }
+
   async function runAnalysis() {
     const color = document.getElementById("colorSel").value;
     const clarity = document.getElementById("claritySel").value;
@@ -613,7 +667,9 @@
     updateMetalMeters(hasImage, weight);
 
     const aiMode = document.getElementById("aiMode").value || DEFAULT_AI_MODE;
-    const aiKey = (document.getElementById("aiKey").value || DEFAULT_PROXY_URL).trim();
+    const aiKey = aiMode === "proxy"
+      ? sanitizeProxyUrl(document.getElementById("aiKey").value)
+      : (document.getElementById("aiKey").value || "").trim();
 
     if (aiKey) {
       document.getElementById("localOutput").style.display = "none";
@@ -648,14 +704,8 @@
           const data = await resp.json();
           aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "لم يتم استلام رد نصي من الذكاء الاصطناعي.";
         } else {
-          const resp = await fetch(aiKey, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ prompt: promptText, imageBase64, imageMime })
-          });
-          if (!resp.ok) throw new Error("خطأ في رابط البروكسي: " + resp.status);
-          const data = await resp.json();
-          aiText = data.result || data.text || data.reply || data.output || JSON.stringify(data);
+          const res = await postProxyWithFallback(aiKey, { prompt: promptText, imageBase64, imageMime });
+          aiText = res.text;
         }
 
         aiOut.textContent = aiText;
@@ -663,7 +713,7 @@
         document.getElementById("resultCard").scrollIntoView({ behavior: "smooth" });
         return;
       } catch (err) {
-        aiOut.textContent = `⚠️ تعذر الاتصال بالبروكسي (${aiKey} — ${err.message}). غالباً السبب CORS أو أن المسار يحتاج /api/analyze. تم التبديل تلقائياً إلى الفحص المحلي:`;
+        aiOut.textContent = `⚠️ تعذر الاتصال بالبروكسي (${err.message}). تم التبديل تلقائياً إلى الفحص المحلي:`;
         document.getElementById("localOutput").style.display = "block";
       }
     } else {
